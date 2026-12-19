@@ -1,0 +1,55 @@
+name: YojanaSahayak AI — CI Quality Gate
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  qa-and-e2e:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install root Playwright & Chromium
+        run: |
+          npm install
+          npx playwright install chromium
+
+      - name: Install server & client dependencies
+        run: |
+          cd server && npm ci
+          cd ../client && npm ci
+
+      - name: TypeScript type-check & production builds
+        run: |
+          cd server && npx tsc --noEmit && npm run build
+          cd ../client && npx tsc --noEmit && npm run build
+
+      - name: Run server Vitest unit & integration suite
+        run: cd server && npx vitest run
+
+      - name: Start backend & frontend and run headless Playwright E2E suite
+        run: |
+          cd server && node dist/index.js &
+          SERVER_PID=$!
+          cd ../client && npx vite --port 5173 &
+          CLIENT_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:5000/api/v1/health >/dev/null && curl -sf http://localhost:5173 >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node tests/e2e_security_and_qa.mjs
+          TEST_EXIT=$?
+          kill $SERVER_PID $CLIENT_PID || true
+          exit $TEST_EXIT

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dev-dist/
+server/dist/
+client/dist/
+client/dev-dist/
+
+# Cloned third-party reference repositories
+references/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Encrypted vault blobs & local uploads
+server/uploads/
+!server/uploads/.gitkeep
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
